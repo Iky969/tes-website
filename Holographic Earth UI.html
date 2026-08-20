@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Arc - Web App Interface</title>
+
+    <!-- Google Fonts: Inter untuk tampilan UI premium/Apple-like -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Phosphor Icons (Sangat mirip dengan icon di video referensi) -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        appBg: '#050505',
+                        appDark: '#121212',
+                        accent: '#ffffff',
+                        subtext: '#888888',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Three.js & GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <style>
+        body, html {
+            margin: 0; padding: 0;
+            width: 100%; height: 100%;
+            background-color: #050505;
+            color: #ffffff;
+            overflow: hidden;
+            user-select: none; /* Mencegah seleksi teks saat swipe */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 3D Background */
+        #canvas-container {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* UI Layer */
+        #ui-layer {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Top Content Area */
+        .content-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2rem;
+            position: relative;
+        }
+
+        /* Bottom Nav Bar */
+        .nav-container {
+            width: 100%;
+            padding: 0 1rem 3rem 1rem; /* Padding bawah ekstra untuk area swipe iOS */
+            display: flex;
+            justify-content: center;
+        }
+
+        .nav-bar {
+            background: rgba(25, 25, 25, 0.4);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 40px;
+            padding: 0.5rem 1rem;
+            display: flex;
+            position: relative;
+            gap: 1rem;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 60px;
+            height: 60px;
+            cursor: pointer;
+            z-index: 2;
+            color: #666;
+            transition: color 0.3s ease;
+        }
+
+        .nav-item.active {
+            color: #fff;
+        }
+
+        .nav-icon {
+            font-size: 1.5rem;
+            margin-bottom: 4px;
+        }
+
+        .nav-label {
+            font-size: 0.65rem;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+        }
+
+        /* Indikator Cincin yang bergeser (The "WOW" UI part) */
+        .nav-indicator {
+            position: absolute;
+            top: 0.5rem;
+            left: 1rem; /* Posisi awal */
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 70%);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.05);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Animasi Transisi Konten */
+        .anim-element {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Tag kecil di atas "01 / 05" */
+        .arc-tag {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.75rem;
+            letter-spacing: 0.2em;
+            color: #888;
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+        }
+        
+        .arc-tag::before, .arc-tag::after {
+            content: '';
+            width: 12px;
+            height: 1px;
+            background-color: #555;
+        }
+        
+        /* Drag hint */
+        .drag-hint {
+            position: absolute;
+            bottom: 6rem;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.7rem;
+            color: #555;
+            letter-spacing: 0.05em;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        /* Overlay sentuhan layar */
+        #swipe-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 70%;
+            z-index: 5; /* Di bawah UI teks, di atas 3D */
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Area untuk merender 3D Bumi -->
+    <div id="canvas-container"></div>
+    
+    <!-- Area untuk mendeteksi Swipe layar -->
+    <div id="swipe-layer"></div>
+
+    <!-- UI Utama -->
+    <div id="ui-layer">
+        
+        <div class="content-area">
+            <div class="arc-tag anim-element" id="ui-step">ARC &mdash; 01 / 05</div>
+            <h1 class="text-5xl md:text-7xl font-semibold tracking-tight mb-4 anim-element" id="ui-title">Beranda</h1>
+            <p class="text-subtext text-sm md:text-base max-w-xs md:max-w-md mx-auto leading-relaxed anim-element" id="ui-desc">
+                Melanjutkan tepat di tempat Anda tinggalkan.
+            </p>
+        </div>
+
+        <div class="drag-hint">Geser layar untuk berpindah</div>
+
+        <div class="nav-container">
+            <div class="nav-bar">
+                <!-- Cincin Indikator -->
+                <div class="nav-indicator" id="indicator"></div>
+
+                <!-- Menu Item -->
+                <div class="nav-item active" data-index="0">
+                    <i class="ph ph-house nav-icon"></i>
+                    <span class="nav-label">Beranda</span>
+                </div>
+                <div class="nav-item" data-index="1">
+                    <i class="ph ph-magnifying-glass nav-icon"></i>
+                    <span class="nav-label">Cari</span>
+                </div>
+                <div class="nav-item" data-index="2">
+                    <i class="ph ph-radio nav-icon"></i>
+                    <span class="nav-label">Radio</span>
+                </div>
+                <div class="nav-item" data-index="3">
+                    <i class="ph ph-books nav-icon"></i>
+                    <span class="nav-label">Koleksi</span>
+                </div>
+                <div class="nav-item" data-index="4">
+                    <i class="ph ph-user nav-icon"></i>
+                    <span class="nav-label">Profil</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * ==========================================
+         * 1. DATA KONTEN APLIKASI
+         * ==========================================
+         */
+        const appData = [
+            { step: '01 / 05', title: 'Beranda', desc: 'Melanjutkan tepat di tempat Anda tinggalkan.' },
+            { step: '02 / 05', title: 'Pencarian', desc: 'Satu bidang. Pengetahuan tak terbatas siap diakses.' },
+            { step: '03 / 05', title: 'Radio', desc: 'Stasiun pintar yang mempelajari selera Anda secara real-time.' },
+            { step: '04 / 05', title: 'Koleksi', desc: 'Arsip digital Anda. Tersusun rapi dan aman.' },
+            { step: '05 / 05', title: 'Profil', desc: 'Identitas nexus Anda. Pantau statistik dan preferensi.' }
+        ];
+
+        let currentIndex = 0;
+        let isAnimating = false;
+
+        /**
+         * ==========================================
+         * 2. AUDIO SYNTHESIS (Haptic UI Sound)
+         * ==========================================
+         */
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        function playTickSound() {
+            if (!audioCtx) audioCtx = new AudioContext();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            // Suara "tick" modern
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.05);
+            
+            gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.05);
+        }
+
+        /**
+         * ==========================================
+         * 3. THREE.JS (BUMI HOLOGRAFIK DARI SAMPING)
+         * ==========================================
+         */
+        let scene, camera, renderer, earthGroup, coreSphere;
+        let targetRotationX = 0;
+        let targetRotationY = 0;
+
+        function init3D() {
+            const container = document.getElementById('canvas-container');
+            
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x050505, 0.002);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+            
+            // Posisi bumi di sebelah kanan layar (Samping)
+            const isMobile = window.innerWidth < 768;
+            camera.position.z = isMobile ? 12 : 8;
+            camera.position.x = isMobile ? -2 : -3; 
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            earthGroup = new THREE.Group();
+            scene.add(earthGroup);
+
+            // A. Inti Bumi (Gelap)
+            const sphereGeo = new THREE.SphereGeometry(3, 64, 64);
+            const coreMat = new THREE.MeshBasicMaterial({ color: 0x020205 });
+            coreSphere = new THREE.Mesh(sphereGeo, coreMat);
+            earthGroup.add(coreSphere);
+
+            // B. Shader Atmosfer (Glow Biru/Cyan di pinggiran)
+            const vertexShader = `
+                varying vec3 vNormal;
+                void main() {
+                    vNormal = normalize(normalMatrix * normal);
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }
+            `;
+            const fragmentShader = `
+                varying vec3 vNormal;
+                void main() {
+                    float intensity = pow(0.65 - dot(vNormal, vec3(0, 0, 1.0)), 3.0);
+                    gl_FragColor = vec4(0.4, 0.8, 1.0, 1.0) * intensity;
+                }
+            `;
+            const atmosphereMat = new THREE.ShaderMaterial({
+                vertexShader: vertexShader,
+                fragmentShader: fragmentShader,
+                blending: THREE.AdditiveBlending,
+                side: THREE.BackSide,
+                transparent: true
+            });
+            const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(3.3, 64, 64), atmosphereMat);
+            earthGroup.add(atmosphere);
+
+            // C. Jaringan Partikel / Wireframe Bumi
+            const wireGeo = new THREE.SphereGeometry(3.01, 32, 32);
+            const wireMat = new THREE.MeshBasicMaterial({ 
+                color: 0x2255ff, 
+                wireframe: true, 
+                transparent: true, 
+                opacity: 0.15,
+                blending: THREE.AdditiveBlending
+            });
+            const wireframe = new THREE.Mesh(wireGeo, wireMat);
+            earthGroup.add(wireframe);
+
+            // D. Bintik-bintik Cahaya (Kota)
+            const pointsGeo = new THREE.BufferGeometry();
+            const pointsCount = 1000;
+            const posArray = new Float32Array(pointsCount * 3);
+            for(let i = 0; i < pointsCount * 3; i+=3) {
+                // Sebar acak di permukaan bola
+                const u = Math.random();
+                const v = Math.random();
+                const theta = u * 2.0 * Math.PI;
+                const phi = Math.acos(2.0 * v - 1.0);
+                const r = 3.02; // Sedikit di atas permukaan
+                posArray[i] = r * Math.sin(phi) * Math.cos(theta);
+                posArray[i+1] = r * Math.sin(phi) * Math.sin(theta);
+                posArray[i+2] = r * Math.cos(phi);
+            }
+            pointsGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            
+            // Tekstur bulat untuk partikel
+            const pCanvas = document.createElement('canvas');
+            pCanvas.width = 16; pCanvas.height = 16;
+            const pCtx = pCanvas.getContext('2d');
+            const pGrad = pCtx.createRadialGradient(8,8,0,8,8,8);
+            pGrad.addColorStop(0, 'rgba(255,255,255,1)');
+            pGrad.addColorStop(1, 'rgba(0,0,0,0)');
+            pCtx.fillStyle = pGrad; pCtx.fillRect(0,0,16,16);
+            const pTex = new THREE.CanvasTexture(pCanvas);
+
+            const pointsMat = new THREE.PointsMaterial({
+                size: 0.05,
+                map: pTex,
+                transparent: true,
+                opacity: 0.6,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            const points = new THREE.Points(pointsGeo, pointsMat);
+            earthGroup.add(points);
+
+            // Interaksi Parallax Mouse (halus)
+            document.addEventListener('mousemove', (e) => {
+                const mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+                const mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+                targetRotationX = mouseY * 0.2;
+                targetRotationY = mouseX * 0.2;
+            });
+
+            window.addEventListener('resize', () => {
+                const isMob = window.innerWidth < 768;
+                camera.position.z = isMob ? 12 : 8;
+                camera.position.x = isMob ? -2 : -3;
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            // Rotasi konstan
+            earthGroup.rotation.y += 0.001;
+            earthGroup.rotation.z = 0.1; // Sedikit miring
+
+            // Parallax halus
+            earthGroup.rotation.x += (targetRotationX - earthGroup.rotation.x) * 0.05;
+            
+            renderer.render(scene, camera);
+        }
+
+        /**
+         * ==========================================
+         * 4. LOGIKA UI & ANIMASI (GSAP)
+         * ==========================================
+         */
+        const navItems = document.querySelectorAll('.nav-item');
+        const indicator = document.getElementById('indicator');
+        const uiStep = document.getElementById('ui-step');
+        const uiTitle = document.getElementById('ui-title');
+        const uiDesc = document.getElementById('ui-desc');
+        const uiElements = [uiStep, uiTitle, uiDesc];
+
+        function changeTab(index) {
+            if (index === currentIndex || isAnimating) return;
+            isAnimating = true;
+
+            // 1. Mainkan Suara
+            playTickSound();
+
+            // 2. Putar Bumi sedikit lebih cepat sebagai respons interaktif
+            gsap.to(earthGroup.rotation, {
+                y: earthGroup.rotation.y + (index > currentIndex ? 0.3 : -0.3),
+                duration: 1.5,
+                ease: "power2.out"
+            });
+
+            // 3. Update Status Navigasi
+            navItems[currentIndex].classList.remove('active');
+            navItems[index].classList.add('active');
+            
+            // 4. Pindahkan Indikator Cincin
+            const targetItem = navItems[index];
+            const navBarRect = document.querySelector('.nav-bar').getBoundingClientRect();
+            const itemRect = targetItem.getBoundingClientRect();
+            
+            // Hitung posisi relatif ke container nav-bar
+            const offsetLeft = itemRect.left - navBarRect.left;
+
+            gsap.to(indicator, {
+                x: offsetLeft - 16, // 16px karena margin/padding bawaan dari css left:1rem (16px)
+                duration: 0.6,
+                ease: "elastic.out(1, 0.75)"
+            });
+
+            // 5. Animasi Teks (Keluar -> Ganti Konten -> Masuk)
+            const direction = index > currentIndex ? -30 : 30; // Slide atas/bawah tergantung arah
+
+            gsap.to(uiElements, {
+                y: direction,
+                opacity: 0,
+                filter: 'blur(5px)',
+                duration: 0.3,
+                stagger: 0.05,
+                ease: "power2.in",
+                onComplete: () => {
+                    // Ganti Teks
+                    currentIndex = index;
+                    const data = appData[currentIndex];
+                    uiStep.innerHTML = `ARC &mdash; ${data.step}`;
+                    uiTitle.innerText = data.title;
+                    uiDesc.innerText = data.desc;
+
+                    // Set posisi awal untuk masuk
+                    gsap.set(uiElements, { y: -direction });
+
+                    // Animasi Masuk
+                    gsap.to(uiElements, {
+                        y: 0,
+                        opacity: 1,
+                        filter: 'blur(0px)',
+                        duration: 0.5,
+                        stagger: 0.05,
+                        ease: "power3.out",
+                        onComplete: () => { isAnimating = false; }
+                    });
+                }
+            });
+        }
+
+        // Event Listener Klik pada Menu
+        navItems.forEach((item, index) => {
+            item.addEventListener('click', () => changeTab(index));
+        });
+
+        // Event Listener Swipe/Geser di layar
+        let touchStartX = 0;
+        let touchEndX = 0;
+        const swipeLayer = document.getElementById('swipe-layer');
+
+        swipeLayer.addEventListener('touchstart', e => {
+            touchStartX = e.changedTouches[0].screenX;
+        }, {passive: true});
+
+        swipeLayer.addEventListener('touchend', e => {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        }, {passive: true});
+
+        // Support geser dengan mouse (klik tahan geser)
+        let isDragging = false;
+        swipeLayer.addEventListener('mousedown', e => {
+            isDragging = true;
+            touchStartX = e.clientX;
+        });
+        swipeLayer.addEventListener('mouseup', e => {
+            if(!isDragging) return;
+            isDragging = false;
+            touchEndX = e.clientX;
+            handleSwipe();
+        });
+        swipeLayer.addEventListener('mouseleave', () => { isDragging = false; });
+
+        function handleSwipe() {
+            const threshold = 50; // Jarak minimal swipe
+            if (touchEndX < touchStartX - threshold) {
+                // Swipe Kiri -> Next
+                if (currentIndex < appData.length - 1) changeTab(currentIndex + 1);
+            }
+            if (touchEndX > touchStartX + threshold) {
+                // Swipe Kanan -> Prev
+                if (currentIndex > 0) changeTab(currentIndex - 1);
+            }
+        }
+
+        /**
+         * ==========================================
+         * 5. INITIALIZE
+         * ==========================================
+         */
+        window.onload = () => {
+            init3D();
+            animate3D();
+            
+            // Set posisi awal indikator dengan benar
+            setTimeout(() => {
+                const targetItem = navItems[0];
+                const navBarRect = document.querySelector('.nav-bar').getBoundingClientRect();
+                const itemRect = targetItem.getBoundingClientRect();
+                const offsetLeft = itemRect.left - navBarRect.left;
+                gsap.set(indicator, { x: offsetLeft - 16 });
+            }, 100);
+
+            // Animasi Intro
+            gsap.from(uiElements, {
+                y: 20, opacity: 0, duration: 1, stagger: 0.2, delay: 0.5, ease: "power3.out"
+            });
+            gsap.from('.nav-container', {
+                y: 50, opacity: 0, duration: 1, delay: 1, ease: "back.out(1.5)"
+            });
+        };
+
+    </script>
+</body>
+</html>
