@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portofolio Profesional</title>
+    <!-- FontAwesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Navigasi -->
+    <header id="header">
+        <nav>
+            <h1 class="logo">Portofolio<span>.</span></h1>
+            <ul class="nav-links">
+                <li><a href="#beranda" class="active">Beranda</a></li>
+                <li><a href="#tentang">Tentang</a></li>
+                <li><a href="#proyek">Proyek</a></li>
+                <li><a href="#kontak">Kontak</a></li>
+                <li><button id="theme-toggle"><i class="fas fa-moon"></i></button></li>
+            </ul>
+            <div class="hamburger">
+                <i class="fas fa-bars"></i>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Bagian Beranda -->
+    <section id="beranda" class="hero">
+        <div class="hero-content reveal">
+            <h3>Halo, Selamat Datang!</h3>
+            <h1>Saya <span class="highlight">Nama Anda</span></h1>
+            <h2 class="typing-text">Saya seorang <span id="typing"></span><span class="cursor">|</span></h2>
+            <p>Membangun antarmuka digital yang indah, responsif, dan memberikan pengalaman pengguna terbaik.</p>
+            <div class="hero-buttons">
+                <a href="#proyek" class="btn primary-btn">Lihat Karya</a>
+                <a href="#kontak" class="btn secondary-btn">Hubungi Saya</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Bagian Tentang -->
+    <section id="tentang" class="about">
+        <div class="section-title reveal">
+            <h2>Tentang <span>Saya</span></h2>
+        </div>
+        <div class="about-content reveal">
+            <div class="about-text">
+                <p>Saya adalah seorang <strong>Web Developer</strong> dengan ketertarikan mendalam pada desain UI/UX. Saya percaya bahwa kode yang baik tidak hanya berfungsi tanpa error, tetapi juga mudah dibaca dan skalabel.</p>
+                <div class="skills">
+                    <span class="skill-tag"><i class="fab fa-html5"></i> HTML5</span>
+                    <span class="skill-tag"><i class="fab fa-css3-alt"></i> CSS3</span>
+                    <span class="skill-tag"><i class="fab fa-js"></i> JavaScript</span>
+                    <span class="skill-tag"><i class="fab fa-react"></i> React</span>
+                    <span class="skill-tag"><i class="fab fa-figma"></i> Figma</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Bagian Proyek -->
+    <section id="proyek" class="projects">
+        <div class="section-title reveal">
+            <h2>Karya <span>Terbaru</span></h2>
+        </div>
+        <div class="project-grid">
+            <div class="project-card reveal">
+                <div class="project-img" style="background-color: #ff6b6b;"></div>
+                <div class="project-info">
+                    <h3>E-Commerce Dashboard</h3>
+                    <p>Dashboard admin interaktif dengan grafik real-time dan manajemen produk.</p>
+                    <a href="#" class="project-link">Lihat Detail <i class="fas fa-arrow-right"></i></a>
+                </div>
+            </div>
+            <div class="project-card reveal">
+                <div class="project-img" style="background-color: #4ecdc4;"></div>
+                <div class="project-info">
+                    <h3>Aplikasi Cuaca Cerdas</h3>
+                    <p>Integrasi API cuaca global dengan fitur deteksi lokasi otomatis.</p>
+                    <a href="#" class="project-link">Lihat Detail <i class="fas fa-arrow-right"></i></a>
+                </div>
+            </div>
+            <div class="project-card reveal">
+                <div class="project-img" style="background-color: #ffe66d;"></div>
+                <div class="project-info">
+                    <h3>Sistem Manajemen Tugas</h3>
+                    <p>Aplikasi To-Do List dengan fitur Drag-and-Drop dan penyimpanan lokal.</p>
+                    <a href="#" class="project-link">Lihat Detail <i class="fas fa-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Bagian Kontak -->
+    <section id="kontak" class="contact">
+        <div class="section-title reveal">
+            <h2>Hubungi <span>Saya</span></h2>
+        </div>
+        <div class="contact-container reveal">
+            <div class="contact-info">
+                <div class="info-box">
+                    <i class="fas fa-envelope"></i>
+                    <h4>Email</h4>
+                    <p>emailanda@domain.com</p>
+                </div>
+                <div class="info-box">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <h4>Lokasi</h4>
+                    <p>Jakarta, Indonesia</p>
+                </div>
+            </div>
+            <form class="contact-form" onsubmit="event.preventDefault(); alert('Pesan berhasil dikirim!');">
+                <input type="text" placeholder="Nama Lengkap" required>
+                <input type="email" placeholder="Alamat Email" required>
+                <textarea rows="5" placeholder="Pesan Anda" required></textarea>
+                <button type="submit" class="btn primary-btn">Kirim Pesan</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="social-links">
+            <a href="#"><i class="fab fa-github"></i></a>
+            <a href="#"><i class="fab fa-linkedin"></i></a>
+            <a href="#"><i class="fab fa-instagram"></i></a>
+        </div>
+        <p>&copy; 2026 Ryza. Hak Cipta Dilindungi.</p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+  </html>
+                                         
